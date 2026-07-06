@@ -26,6 +26,7 @@ public class DepartmentController {
 	@Autowired
 	private DepartmentService deptService;
 	
+	
 	@Autowired
 	private PromotionService pser;
 	
