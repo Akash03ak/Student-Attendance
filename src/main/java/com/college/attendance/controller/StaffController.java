@@ -94,7 +94,7 @@ public class StaffController {
 				sMap.put("percentage", percentage);
 				studentListWithPercentage.add(sMap);
 				
-				// 3. Today Live Attendance Stats (Check if any hour logged for today)
+				// 3. Today Live Attendance Status (Check if any hour logged for today)
 				// Checking first hour status as daily summary baseline indicator or iterate over hours
 				List<com.college.attendance.entity.AttendanceEntity> todayLogs = arepo.findByStudentIdAndDate(student.getId(), today);
 				if (!todayLogs.isEmpty()) {
@@ -107,7 +107,7 @@ public class StaffController {
 					}
 				} else {
 					// Fallback default mock counters if attendance is not taken yet for today
-					todayPresentCount = totalStudentsCount;
+					todayPresentCount = 0;
 					todayAbsentCount = 0;
 				}
 			}

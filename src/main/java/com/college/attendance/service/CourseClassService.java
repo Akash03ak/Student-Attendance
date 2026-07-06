@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 
 import com.college.attendance.entity.CourseClassEnity;
 import com.college.attendance.repository.CourseClassRepo;
-import com.college.attendance.repository.StudentRepo;
 
 @Service
 public class CourseClassService {
@@ -17,8 +16,6 @@ public class CourseClassService {
 	@Autowired
 	private CourseClassRepo ccRepo;
 	
-	@Autowired
-	private StudentRepo srepo;
 	
 	///
 	///Return all classes on department by department id
@@ -48,6 +45,8 @@ public class CourseClassService {
 				throw new IllegalArgumentException("Class Already exists");
 			}
 			
+			CourseClassEnity cls=ccRepo.findById(c.getId()).get();
+			c.setStudents(cls.getStudents());
 			return ccRepo.save(c);
 		}
 		else {
@@ -76,9 +75,6 @@ public class CourseClassService {
 
 			if(!ccRepo.existsById(id)) {
 				throw new RuntimeException("Class not found");
-			}
-			if(srepo.existsByCourseClassEnityId(id)) {
-				throw new RuntimeException("Cannot delete, Class has students!");
 			}
 			ccRepo.deleteById(id);
 		}

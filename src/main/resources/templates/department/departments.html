@@ -96,6 +96,12 @@
           <h5 class="text-muted mb-1 small fw-bold text-uppercase">Academic Configuration</h5>
           <h2 class="fw-bold text-dark mb-0"><i class="bi bi-building-gear text-primary me-2"></i>Departments Directory</h2>
         </div>
+		<div>
+			<form th:action="@{/departments/year-promotion}" method="post">
+				<button class="btn btn-danger rounded-pill px-4 fw-semibold shadow-sm" type="submit"
+				onclick="return confirm('Please, ensure the academic year updates on the classes? The System automatically updates the year promotion on every year June 1st.')">Promote year</button>
+			</form>
+		</div>
         <div sec:authorize="hasAuthority('ROLE_ADMIN')">
           <a href="javascript:void(0);" th:data-url="@{/departments/new}"
 		  onclick="window.location.replace(this.getAttribute('data-url'))" class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm">

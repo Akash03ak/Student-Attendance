@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,25 +39,24 @@ public class StudentController {
 	
 
 	@GetMapping("/dashboard")
-	public String dashboard(@RequestParam(name="id",required=false) Long id,HttpSession session,Model model) {
+	public String dashboard(@RequestParam(name="id",required=false) Long id,Authentication auth,Model model) {
 		
 		Long studentId=null;
-		
-		try {
-		    studentId= (Long) session.getAttribute("studentId");
-		}
-		catch(IllegalStateException  e) {}
-		
-		if(studentId==null || studentId==0) {
-			if(id==null || id==0) {
-				return "redirect:/student-login";
-			}
-			else {
+		StudentEntity student;
+		if(id!=null) {
 			studentId=id;
-			}
+			student= srepo.findById(id).orElseThrow();
+		}
+		else {
+			String rollno=auth.getName();
+			student= srepo.findByRollNo(rollno);
+			studentId=student.getId();
 		}
 		
-		StudentEntity student= srepo.findById(studentId).orElseThrow();
+		if(student==null) {
+			return "redirect:/student-login";
+		}
+		
 		List<AttendanceEntity> attedance= arepo.findByStudentIdAndDate(studentId, LocalDate.now());
 		Map<Integer,Boolean> map=new HashMap<>();
 		for(AttendanceEntity a : attedance) {
@@ -69,7 +69,7 @@ public class StudentController {
 			percentage= (presentHours * 100.0) / totalhours;
 		}
 		String status,progress;
-		if(percentage > 75) {
+		if(percentage > 74) {
 			status=" Good Standing";
 			progress="success";
 		}
@@ -145,7 +145,6 @@ Long studentId=null;
 			matrixMap.get(date).addHourStatus(attendance.getHour(), attendance.getStatus());
 		}
 		
-		@SuppressWarnings("unused")
 		StudentEntity student= srepo.findById(studentId).orElseThrow();
 		model.addAttribute("studentName", student.getName());
 		model.addAttribute("className",student.getCourseClassEnity().getCourse().toUpperCase()+" "+

@@ -3,6 +3,7 @@ package com.college.attendance.controller;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -139,6 +140,9 @@ public class CourseClassController {
 		}
 		catch(IllegalArgumentException e) {
 			ra.addFlashAttribute("error", e.getMessage());
+		}
+		catch(DataIntegrityViolationException e) {
+			ra.addFlashAttribute("error", "Roll no or Email address is already exists!");
 		}
 		catch(Exception e){
 			ra.addFlashAttribute("error", e.getMessage());

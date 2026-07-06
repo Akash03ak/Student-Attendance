@@ -14,6 +14,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.college.attendance.entity.DepartmentEntity;
 import com.college.attendance.service.DepartmentService;
+import com.college.attendance.service.PromotionService;
 
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -24,6 +25,19 @@ public class DepartmentController {
 	
 	@Autowired
 	private DepartmentService deptService;
+	
+	@Autowired
+	private PromotionService pser;
+	
+	/*
+	 * Academic year promotion 
+	 */
+	@PostMapping("/year-promotion")
+	public String yearPromotion(RedirectAttributes ra) {
+		pser.promoteStudents();
+		ra.addFlashAttribute("success","Academic year successfully promoted on "+pser.year());
+		return "redirect:/departments";
+	}
 	
 	///
 	///Return the departments

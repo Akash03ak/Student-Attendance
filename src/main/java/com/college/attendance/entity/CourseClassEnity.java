@@ -40,7 +40,7 @@ public class CourseClassEnity {
 	
 	//cascade- parent action affect child(eg:- if department deleted, department based all classes are deleted)
 	//fetch - when data loads (lazy- not now)
-	@OneToMany(mappedBy="courseClassEnity", cascade = CascadeType.ALL, fetch= FetchType.LAZY)
+	@OneToMany(mappedBy="courseClassEnity", cascade = CascadeType.ALL,orphanRemoval=true, fetch= FetchType.LAZY)
 	private List<StudentEntity> students;
 	
 

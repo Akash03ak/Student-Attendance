@@ -1,6 +1,7 @@
 package com.college.attendance.service;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -26,7 +27,6 @@ public class StudentService {
 	//save the student
 	public StudentEntity save(StudentEntity s) {
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-		
 		if(auth == null) {
 			throw new RuntimeException("Authentication failed!");
 		}
@@ -37,10 +37,20 @@ public class StudentService {
 			if(s.getName().isEmpty() && s.getRollNo().isEmpty()) {
 				throw new RuntimeException("All feilds must be required");
 			}
-			if(srepo.existsByRollNo(s.getRollNo())) {
+			if(srepo.existsById(s.getId())) {
+				//Edit student record 
+				//Not allowed for change Roll_no and id
+				Optional<StudentEntity> st=srepo.findById(s.getId());
+				StudentEntity stu=st.get();
+				stu.setName(s.getName());
+				stu.setEmail(s.getEmail());
+				return srepo.save(stu);//update student record
+			}
+			//add new student
+			else if(srepo.existsByRollNo(s.getRollNo())) {
 				throw new RuntimeException("Student roll number: " + s.getRollNo() +" already exists!");
 			}
-			return srepo.save(s);
+			return srepo.save(s);//save new student record
 		}
 		else {
 			throw new RuntimeException("Authentication failed!");

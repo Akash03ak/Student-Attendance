@@ -66,8 +66,10 @@
           <span class="mx-1 d-none d-sm-inline">|</span>
           <span><i class="bi bi-building me-1"></i><strong>Dept:</strong> <span th:text="${student.courseClassEnity.department.name}"></span></span>
           <span class="mx-1 d-none d-sm-inline">|</span>
-          <span><i class="bi bi-journal-bookmark-fill me-1"></i><strong>Class:</strong> <span th:text="${student.courseClassEnity.course}
+          <span><i class="bi bi-journal-bookmark-fill me-1"></i><strong>Class:</strong> <span th:text="${student.courseClassEnity.course}+' '
 			+${student.courseClassEnity.year}+'Year'"></span></span>
+			<span class="mx-1 d-none d-sm-inline">|</span>
+			<span><i class="bi bi-envelope me-1"></i><strong>Email:</strong> <span th:text="${student.email}"></span></span>
         </div>
       </div>
       <div>

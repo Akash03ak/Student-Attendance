@@ -123,6 +123,14 @@
               </label>
               <input type="email" th:field="*{email}" class="form-control form-control-custom" placeholder="e.g., studentname@college.edu" required>
             </div>
+			
+			<!--Password feild-->
+			<div th:if="${student.id == null}" class="mb-3">
+			    <label class="form-label text-secondary me-1">Password</label>
+			    <input type="password" th:field="*{password}" class="form-control form-control-custom" minlength="8" placeholder="Minimum 8 characters..." required>
+			</div>
+			<input type="hidden" th:if="${student.id > 0}" th:field="*{password}">
+
 
           </div>
 

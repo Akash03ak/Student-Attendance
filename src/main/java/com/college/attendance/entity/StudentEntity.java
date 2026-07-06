@@ -27,6 +27,8 @@ public class StudentEntity {
 	@Column(unique= true)
 	private String email;
 	
+	private String password;
+	
 	private String otp;
 	private LocalDateTime otpExpiry;
 	
@@ -85,6 +87,12 @@ public class StudentEntity {
 	}
 	public void setOtpExpiry(LocalDateTime otpExpiry) {
 		this.otpExpiry = otpExpiry;
+	}
+	public String getPassword() {
+		return password;
+	}
+	public void setPassword(String password) {
+		this.password = password;
 	}
 	
 	
