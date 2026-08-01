@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -21,6 +22,7 @@ import com.college.attendance.entity.StudentEntity;
 import com.college.attendance.repository.AttendanceRepo;
 import com.college.attendance.repository.StudentRepo;
 import com.college.attendance.service.AttendanceService;
+import com.college.attendance.service.StudentService;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -30,6 +32,9 @@ public class StudentController {
 	
 	@Autowired
 	StudentRepo srepo;
+	
+	@Autowired
+	StudentService ss;
 	
 	@Autowired
 	AttendanceRepo arepo;
@@ -42,10 +47,15 @@ public class StudentController {
 	public String dashboard(@RequestParam(name="id",required=false) Long id,Authentication auth,Model model) {
 		
 		Long studentId=null;
-		StudentEntity student;
+		StudentEntity student=null;
 		if(id!=null) {
 			studentId=id;
-			student= srepo.findById(id).orElseThrow();
+			try {
+				student= ss.getById(studentId);
+			}
+			catch(NoSuchElementException no) {
+				model.addAttribute("error", "Student Not Found");			
+			}
 		}
 		else {
 			String rollno=auth.getName();
@@ -105,7 +115,7 @@ public class StudentController {
 	public String dayWiseReport(@RequestParam(name="id",required=false) Long id,@RequestParam Integer month, HttpSession session,Model model) {
 		
 		//Get student id form session context
-Long studentId=null;
+		Long studentId=null;
 		
 		try {
 		    studentId= (Long) session.getAttribute("studentId");
@@ -145,7 +155,13 @@ Long studentId=null;
 			matrixMap.get(date).addHourStatus(attendance.getHour(), attendance.getStatus());
 		}
 		
-		StudentEntity student= srepo.findById(studentId).orElseThrow();
+		StudentEntity student= null;
+		try {
+			student=ss.getById(studentId);
+		}
+		catch(NoSuchElementException no) {
+			model.addAttribute("error","Student Not Found");
+		}
 		model.addAttribute("studentName", student.getName());
 		model.addAttribute("className",student.getCourseClassEnity().getCourse().toUpperCase()+" "+
 		student.getCourseClassEnity().getYear()+"YEAR");

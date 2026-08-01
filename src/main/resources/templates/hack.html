@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<title>RSGC</title>
+		<style>
+			body{
+				background: black;
+				color:#00ff00;
+				font-family: monospace;
+				font-size:20px;
+				padding:20px;
+			}
+		</style>
+			
+	</head>
+	<body>
+		
+		<h5 id="text"></h5>
+			<script>
+				const terminal= document.getElementById("text");
+			let i=1;
+			
+			setInterval(() => {
+				terminal.innerHTML += "Accessing server "+i+" ...OK<br>Bypassing Firewall...<br>"+
+				"Access from unkown authority dla+kd kj_noja //928375*sdjh @fasjd #jdhd<br>"+
+				"Access from unkown authority dla+kd kj_noja //https://dev.com sdjh @fasjd #jdhd<br>"+
+				"Access from unkown authority dla+kd kj_noja //argument passing invalid sdjh @fasjd #jdhd<br>"+
+				"Access Granted...<br>\nDownloading data...<br>"+
+				"Completed...<br>\n";
+				
+				i++;
+				
+				if(i > 1000000){
+					i=1;
+				}
+				
+				window.scrollTo({
+					top: document.body.scrollHeight,
+					behavior: "smooth"
+				});
+			},50)
+			
+		</script>
+	</body>
+</html>

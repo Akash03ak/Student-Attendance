@@ -118,7 +118,7 @@ public class AuthController {
             // Generate 6-digit random crypto secure OTP token format
             int otpValue = (int)(Math.random()*900000)+100000;
 
-            // Save generated tokens inside current HTTPSession lifecycle context bounds securely
+            // Save generated tokens inside current HTTPSession life-cycle context bounds securely
             session.setAttribute("generatedOTP", otpValue);
             session.setAttribute("resetUsername", username);
 
@@ -136,7 +136,7 @@ public class AuthController {
             }
             catch (Exception ex) {
                 model.addAttribute("error", "Registered mail is wrong (or) Mail engine failed to deliver.");
-                logger.error("Email sending error: {}", ex);
+                logger.info("Email sending error: {}", ex.getMessage());
                 return "auth/forgot-password";
             }
         	
@@ -168,7 +168,7 @@ public class AuthController {
             }
             catch (Exception ex) {
                 model.addAttribute("error", "Registered mail is wrong (or) Mail engine failed to deliver.");
-                logger.error("Email sending error: {}", ex);
+                logger.info("Email sending error: {}", ex.getMessage());
                 return "auth/forgot-password";
             }
         	

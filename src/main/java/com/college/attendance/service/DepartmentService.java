@@ -1,6 +1,7 @@
 package com.college.attendance.service;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -63,7 +64,7 @@ public class DepartmentService {
 		
 		//check Department is exists if not throw an Exception
 		if(!deptRepo.existsById(id)) {
-			throw new RuntimeException("Department Not Found");
+			throw new NoSuchElementException("Department Not Found");
 		}
 		
 		return deptRepo.findById(id).orElse(null);
@@ -84,7 +85,7 @@ public class DepartmentService {
 		if(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {	
 
 			//Find department if not throw exception
-			deptRepo.findById(id).orElseThrow(() -> new RuntimeException("Department Not Found"));
+			deptRepo.findById(id).orElseThrow();
 			
 			if(ccr.existsByDepartmentId(id)) {
 				throw new RuntimeException("Cannot delete. Department has classes!");

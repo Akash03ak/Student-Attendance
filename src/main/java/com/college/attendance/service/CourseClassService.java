@@ -1,6 +1,7 @@
 package com.college.attendance.service;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -58,7 +59,7 @@ public class CourseClassService {
 	///Return class by id
 	///
 	public CourseClassEnity getById(Long id) {
-				return ccRepo.findById(id).orElseThrow(()-> new RuntimeException("Class not found"));
+				return ccRepo.findById(id).orElseThrow(() -> new NoSuchElementException());
 	}
 	
 	///

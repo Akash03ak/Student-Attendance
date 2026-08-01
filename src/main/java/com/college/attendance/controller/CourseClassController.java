@@ -1,6 +1,7 @@
 package com.college.attendance.controller;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -40,6 +41,7 @@ public class CourseClassController {
 	//Get All classes in the department
 	@GetMapping
 	public String getClassesByDeptId(@RequestParam Long departmentId, Model model) {
+		
 		model.addAttribute("classes", ccs.getClassesByDeptId(departmentId));
 		model.addAttribute("department",ds.getById(departmentId));
 		return "class/classes";
@@ -57,7 +59,19 @@ public class CourseClassController {
 	
 	@GetMapping("/edit")
 	public String editClass(@RequestParam Long classId,Model model) {
-		CourseClassEnity cce=ccs.getById(classId);
+		CourseClassEnity cce=null;
+		try{
+			cce=ccs.getById(classId);
+		}
+		catch(NoSuchElementException no) {
+			model.addAttribute("error", "Class Not Found");
+		}
+		catch(NullPointerException n) {
+			model.addAttribute("error", "Please, Select the class");
+		}
+		catch(Exception e) {
+			model.addAttribute("error", "Something went wrong");
+		}
 		model.addAttribute("department", cce.getDepartment());
 		model.addAttribute("classEntity",cce);
 		return "class/add-class";

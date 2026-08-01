@@ -1,5 +1,7 @@
 package com.college.attendance.controller;
 
+import java.util.NoSuchElementException;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -66,7 +68,15 @@ public class DepartmentController {
 	///
 	@GetMapping("/edit/{id}")
 	public String editDepartment(@PathVariable Long id, Model model,HttpServletResponse response) {
-		DepartmentEntity dept= deptService.getById(id);
+		
+		DepartmentEntity dept=null;
+		try{
+			dept=deptService.getById(id);
+		}
+		catch(NoSuchElementException no) {
+			model.addAttribute("error", "Department Not Found");
+			return "redirect:/departments";
+		}
 		model.addAttribute("department", dept);
 		return "department/add-department";
 	}
@@ -122,6 +132,9 @@ public class DepartmentController {
 			try {
 				deptService.delete(id);
 				rda.addFlashAttribute("success","Deleted Successfully!");
+			}
+			catch(NoSuchElementException no) {
+				rda.addFlashAttribute("error", "Department Not Found");
 			}
 			catch(RuntimeException e) {
 				rda.addFlashAttribute("error", e.getMessage());

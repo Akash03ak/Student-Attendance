@@ -59,7 +59,7 @@ public class StudentService {
 	
 	//Return student by id
 	public StudentEntity getById(Long id) {
-		return srepo.findById(id).orElse(null);
+		return srepo.findById(id).orElseThrow();
 	}
 	
 	//Delete Student by id
