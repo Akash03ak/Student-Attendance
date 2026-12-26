@@ -8,6 +8,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -19,6 +24,8 @@ import com.college.attendance.repository.StudentRepo;
 import com.college.attendance.repository.UserRepo;
 import com.college.attendance.service.DepartmentService;
 import com.college.attendance.service.UserService;
+import com.college.attendance.service.AuditLogService;
+import com.college.attendance.service.DatabaseBackupService;
 
 
 @Controller
@@ -46,6 +53,10 @@ public class AdminController {
 	
 	@Autowired
 	private AnouncementRepo arepo;
+	@Autowired
+	private AuditLogService auditLog;
+	@Autowired
+	private DatabaseBackupService backupService;
 	
 	
 	//-----------------------------------------------------------------
@@ -66,6 +77,31 @@ public class AdminController {
 		model.addAttribute("classCount",ccp.count());
 		model.addAttribute("studentCount",sp.count());
 		return "admin/dashboard";
+	}
+
+	@GetMapping("/backup")
+	public ResponseEntity<byte[]> downloadBackup() {
+		byte[] backup = backupService.createBackup();
+		return ResponseEntity.ok()
+				.header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=attendance-backup-" + java.time.LocalDate.now() + ".sql")
+				.contentType(MediaType.parseMediaType("application/sql"))
+				.contentLength(backup.length).body(backup);
+	}
+
+	@PostMapping("/restore")
+	public String restoreBackup(@RequestParam("backupFile") MultipartFile backupFile,
+			@RequestParam("confirmRestore") String confirmRestore, RedirectAttributes ra) {
+		if (!"RESTORE".equals(confirmRestore)) {
+			ra.addFlashAttribute("error", "Type RESTORE to confirm database replacement.");
+			return "redirect:/admin/dashboard";
+		}
+		try {
+			backupService.restore(backupFile);
+			ra.addFlashAttribute("success", "Database restore completed successfully.");
+		} catch (RuntimeException e) {
+			ra.addFlashAttribute("error", e.getMessage());
+		}
+		return "redirect:/admin/dashboard";
 	}
 	
 	
@@ -152,7 +188,9 @@ public class AdminController {
 		@PostMapping("/save-anounce")
 		public String saveAnounce(@ModelAttribute Anouncement anounce,RedirectAttributes ra) {
 			try {
+				boolean creating = anounce.getId() == null;
 				arepo.save(anounce);
+				auditLog.record(creating ? "CREATE" : "UPDATE", "Announcement", anounce.getId(), anounce.getTitle());
 				ra.addFlashAttribute("success", "Announcement saved successfully!");
 			}
 			catch(Exception e) {
@@ -166,6 +204,7 @@ public class AdminController {
 		public String deleteAnounce(@PathVariable long id,RedirectAttributes ra) {
 			try {
 				arepo.deleteById(id);
+				auditLog.record("DELETE", "Announcement", id, "");
 				ra.addFlashAttribute("success", "Announcement deleted successfully!");
 			}
 			catch(Exception e) {

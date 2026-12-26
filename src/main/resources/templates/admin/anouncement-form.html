@@ -9,10 +9,10 @@
 </head>
 
 <body class="bg-light">
-<div class="container mt-5">
-    <div class="card shadow">
+<div class="container py-4 py-md-5" style="max-width:820px">
+    <div class="card shadow-sm">
         <div class="card-header bg-primary text-white">
-            <h3>Create Announcement</h3>
+            <h1 class="h4 mb-0">Create announcement</h1>
         </div>
         <div class="card-body">
             <form th:action="@{/admin/save-anounce}" th:object="${announcement}" method="post">
@@ -25,7 +25,7 @@
                     <textarea th:field="*{description}" rows="5" class="form-control" required></textarea>
                 </div>
 
-                <button class="btn btn-success" type="submit">
+                <button class="btn btn-primary" type="submit">
                     Publish
                 </button>
 			

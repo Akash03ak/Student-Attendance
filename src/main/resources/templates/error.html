@@ -1,9 +1,22 @@
 <!Doctype html>
-<html>
+	<html xmlns:th="http://www.thymeleaf.org" lang="en">
 	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<title>Message</title>
+		<th:block th:replace="~{fragments/header :: common-head}"></th:block>
+		<style>
+			.error-wrap{min-height:100vh;display:grid;place-items:center;padding:1.25rem}
+			.error-card{width:min(100%,520px);padding:clamp(1.5rem,5vw,2.5rem);background:#fff;border:1px solid #e5ebf3;border-radius:20px;box-shadow:0 16px 48px #172b4d12}
+		</style>
 	</head>
 	<body>
-		<p th:text="${message}"></p>
+	<div class="error-wrap"><main class="error-card">
+	<div class="text-uppercase fw-bold text-primary small mb-2">Request status</div>
+	<h1 class="h3 fw-bold mb-3">Request could not be completed</h1>
+	<p class="text-secondary mb-4" th:if="${message != null}" th:text="${message}">Something went wrong.</p>
+	<p class="text-secondary mb-4">Please try again.</p>
+	<div class="d-flex flex-wrap gap-2"><a class="btn btn-primary" href="/home">Back to login</a></div>
+	</main></div>
 	</body>
 </html>

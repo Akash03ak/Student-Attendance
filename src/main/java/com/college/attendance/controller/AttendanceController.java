@@ -57,7 +57,7 @@ public class AttendanceController {
 			return "redirect:/staff/dashboard";
 		}
 		catch(Exception e) {
-			ra.addFlashAttribute("error","Could not be reset the attendance!");
+			ra.addFlashAttribute("error", e.getMessage() == null ? "Could not reset attendance." : e.getMessage());
 			return "redirect:/staff/dashboard";
 			
 		}

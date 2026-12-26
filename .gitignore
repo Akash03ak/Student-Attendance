@@ -1,9 +1,13 @@
 HELP.md
+#Maven build files#
 target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
-
+###Logs###
+logs/
+*.log
+*.log.*
 ### STS ###
 .apt_generated
 .classpath
@@ -12,13 +16,11 @@ target/
 .settings
 .springBeans
 .sts4-cache
-
 ### IntelliJ IDEA ###
 .idea
 *.iws
 *.iml
 *.ipr
-
 ### NetBeans ###
 /nbproject/private/
 /nbbuild/
@@ -28,6 +30,23 @@ target/
 build/
 !**/src/main/**/build/
 !**/src/test/**/build/
-
+### Eclipse ###
+.classpath
+.project
+.settings/
 ### VS Code ###
 .vscode/
+### Environment and secrets ###
+.env
+.env.*
+!.env.example
+application-local.properties
+application-prod.properties
+### Database backups ###
+*.sql
+*.sql.gz
+*.bak
+*.dump
+### Operating system files ###
+.DS_Store
+Thumbs.db

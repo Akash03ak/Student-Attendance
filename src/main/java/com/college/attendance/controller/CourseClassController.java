@@ -82,7 +82,7 @@ public class CourseClassController {
 	@PostMapping("/save")
 	public String save(@RequestParam Long departmentId, @ModelAttribute CourseClassEnity cls, RedirectAttributes rda) {
 		
-		DepartmentEntity dept = ds.getById(departmentId);		
+		DepartmentEntity dept = ds.getById(departmentId);
 		cls.setDepartment(dept);
 		try {
 			ccs.save(cls);
@@ -93,7 +93,6 @@ public class CourseClassController {
 		}
 		catch(Exception e) {
 			rda.addFlashAttribute("error",e.getMessage());
-			return "class/add-class";
 		}
 		
 		return "redirect:/classes?departmentId="+departmentId;

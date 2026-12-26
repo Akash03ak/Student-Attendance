@@ -33,17 +33,16 @@ public class CustomUserDetailsService implements UserDetailsService {
                     .authorities("ROLE_"+user.getRole().name())
                     .build();
         }
-       
-        StudentEntity student= srepo.findByRollNo(username);
-        
-        if(student != null) {
-        	return org.springframework.security.core.userdetails.User
-                    .withUsername(student.getRollNo())
-                    .password(student.getPassword())
-                    .build();
-        }
-
         throw new UsernameNotFoundException("User not found");
-       
+    }
+
+    public UserDetails loadStudentByRollNo(String rollNo) throws UsernameNotFoundException {
+        StudentEntity student = srepo.findByRollNo(rollNo);
+        if (student == null) throw new UsernameNotFoundException("Student not found");
+        return org.springframework.security.core.userdetails.User
+                .withUsername(student.getRollNo())
+                .password(student.getPassword())
+                .authorities("ROLE_STUDENT")
+                .build();
     }
 }

@@ -13,6 +13,8 @@ import com.college.attendance.repository.StudentRepo;
 
 @Service
 public class StudentService {
+	@Autowired
+	private AuditLogService auditLog;
 
 	@Autowired
 	private StudentRepo srepo;
@@ -44,13 +46,17 @@ public class StudentService {
 				StudentEntity stu=st.get();
 				stu.setName(s.getName());
 				stu.setEmail(s.getEmail());
-				return srepo.save(stu);//update student record
+				StudentEntity saved = srepo.save(stu);
+				auditLog.record("UPDATE", "Student", saved.getId(), "rollNo=" + saved.getRollNo());
+				return saved;
 			}
 			//add new student
 			else if(srepo.existsByRollNo(s.getRollNo())) {
 				throw new RuntimeException("Student roll number: " + s.getRollNo() +" already exists!");
 			}
-			return srepo.save(s);//save new student record
+			StudentEntity saved = srepo.save(s);
+			auditLog.record("CREATE", "Student", saved.getId(), "rollNo=" + saved.getRollNo());
+			return saved;
 		}
 		else {
 			throw new RuntimeException("Authentication failed!");
@@ -73,7 +79,9 @@ public class StudentService {
 		if(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))
 				|| auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_STAFF"))) {	
 
-			srepo.deleteById(id);
+			StudentEntity student = srepo.findById(id).orElseThrow();
+			srepo.delete(student);
+			auditLog.record("DELETE", "Student", id, "rollNo=" + student.getRollNo());
 		}
 		else {
 			throw new RuntimeException("Authentication failed!");

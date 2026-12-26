@@ -37,8 +37,19 @@ public class DepartmentController {
 	 */
 	@PostMapping("/year-promotion")
 	public String yearPromotion(RedirectAttributes ra) {
-		pser.promoteStudents();
-		ra.addFlashAttribute("success","Academic year successfully promoted on "+pser.year());
+		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+		if(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {
+			if(pser.promoteStudents()) {
+				ra.addFlashAttribute("success","Academic year successfully promoted on "+pser.year());
+			}
+			else {
+				ra.addFlashAttribute("error","Year is already promoted; next available year promotion on "+pser.year());
+			}
+			
+		}
+		else {
+			ra.addFlashAttribute("error","UnAuthorized Access!");
+		}
 		return "redirect:/departments";
 	}
 	

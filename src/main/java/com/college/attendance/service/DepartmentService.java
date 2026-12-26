@@ -20,6 +20,8 @@ public class DepartmentService {
 	
 	@Autowired
 	private CourseClassRepo ccr;
+	@Autowired
+	private AuditLogService auditLog;
 	
 	//return all department
 	public List<DepartmentEntity> getAll(){
@@ -49,7 +51,10 @@ public class DepartmentService {
 				throw new RuntimeException("Department Already exists");
 			}
 			
-			return deptRepo.save(dept);
+			boolean creating = dept.getId() == 0;
+			DepartmentEntity saved = deptRepo.save(dept);
+			auditLog.record(creating ? "CREATE" : "UPDATE", "Department", saved.getId(), saved.getName());
+			return saved;
 		}
 		else {
 			throw new RuntimeException("Authentication failed!");
@@ -91,7 +96,9 @@ public class DepartmentService {
 				throw new RuntimeException("Cannot delete. Department has classes!");
 			}
 					
-			deptRepo.deleteById(id);
+			DepartmentEntity department = deptRepo.findById(id).orElseThrow();
+			deptRepo.delete(department);
+			auditLog.record("DELETE", "Department", id, department.getName());
 		}
 		else {
 			throw new RuntimeException("Authentication failed!");

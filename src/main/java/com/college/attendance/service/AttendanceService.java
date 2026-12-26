@@ -2,11 +2,13 @@ package com.college.attendance.service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
+import java.util.Objects;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.college.attendance.entity.AttendanceEntity;
 import com.college.attendance.entity.StudentEntity;
@@ -17,50 +19,53 @@ import com.college.attendance.repository.AttendanceRepo;
 public class AttendanceService {
 	
 	
-	@Autowired
-	private AttendanceRepo ar;
-	
-	@Autowired
-	private StudentService ss;
+	private final AttendanceRepo ar;
+	private final StudentService ss;
+	private final AuditLogService auditLog;
+	private final com.college.attendance.repository.UserRepo userRepo;
 
+	public AttendanceService(AttendanceRepo ar, StudentService ss, AuditLogService auditLog, com.college.attendance.repository.UserRepo userRepo) {
+		this.ar = ar;
+		this.ss = ss;
+		this.auditLog = auditLog;
+		this.userRepo = userRepo;
+	}
+
+	@Transactional
 	public void saveAttendance(Long classId, int hour,LocalDate date, List<Long> presentId) {
 		
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 		
-		if(auth == null) {
+		if(auth == null || !auth.isAuthenticated()) {
 			throw new RuntimeException("Authentication failed!");
 		}
 		
-		if(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))
-				|| auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_STAFF"))) {	
+		if(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")
+				|| a.getAuthority().equals("ROLE_STAFF"))) {
 		
 		
-			List<StudentEntity> stu= ss.getAll(classId);
-			
-			if(date==null) {
-				date=LocalDate.now();
+			List<StudentEntity> stu = ss.getAll(classId);
+			date = Objects.requireNonNullElseGet(date, LocalDate::now);
+			final LocalDate attendanceDate = date;
+			Set<Long> presentIds = presentId == null ? Set.of() : Set.copyOf(presentId);
+			if (stu.isEmpty()) throw new IllegalArgumentException("No students found for the selected class.");
+			if (stu.stream().anyMatch(s -> ar.existsByHourAndDateAndStudentId(hour, attendanceDate, s.getId()))) {
+				throw new IllegalArgumentException("Attendance for this class, date, and hour has already been submitted.");
 			}
 			
 			for(StudentEntity s: stu) {
 				
-				if(ar.existsByHourAndDateAndStudentId(hour, date, s.getId())) {
-					throw new RuntimeException("This hour already submited!");
-				}
-				
 				AttendanceEntity attendance=new AttendanceEntity();
 				
-				attendance.setDate(LocalDate.now());
+				attendance.setDate(date);
 				attendance.setHour(hour);
 				attendance.setStudent(s);
-				if(presentId.contains(s.getId())) {
-					attendance.setStatus(true);
-				}
-				else {
-					attendance.setStatus(false);
-				}
+				attendance.setStatus(presentIds.contains(s.getId()));
 				
 				ar.save(attendance);
 			}
+			auditLog.record("CREATE", "Attendance", "class=" + classId + ",date=" + date + ",hour=" + hour,
+					"students=" + stu.size() + ",present=" + presentIds.size());
 		}
 		else {
 			throw new RuntimeException("Authentication failed!");
@@ -79,8 +84,19 @@ public class AttendanceService {
 		if(classId == null) {
 			throw new RuntimeException("Please Select the class!");
 		}
+		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+		if (auth == null || !auth.isAuthenticated() || auth.getAuthorities().stream()
+				.noneMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_STAFF"))) {
+			throw new RuntimeException("Authentication failed!");
+		}
+		if (auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_STAFF"))) {
+			var staff = userRepo.findByUsername(auth.getName());
+			if (staff == null || !classId.equals(staff.getClassId())) {
+				throw new RuntimeException("You can reset attendance only for your assigned class.");
+			}
+		}
 		ar.deleteAllAttendanceByClassId(classId);
-		System.out.println("welcome to ");
+		auditLog.record("DELETE", "Attendance", "class=" + classId, "Reset class attendance records");
 	}
 
 }

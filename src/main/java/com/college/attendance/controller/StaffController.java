@@ -1,6 +1,8 @@
 package com.college.attendance.controller;
 
 import java.time.LocalDate;
+import java.time.Month;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.college.attendance.entity.CourseClassEnity;
 import com.college.attendance.entity.StudentEntity;
@@ -39,7 +42,15 @@ public class StaffController {
 	private AttendanceRepo arepo;
 	
 	@GetMapping("/dashboard")
-	public String dashboard(Model model, Authentication auth) {
+	public String dashboard(Model model, Authentication auth, @RequestParam(defaultValue = "overall") String period,
+			@RequestParam(required = false) Integer month, @RequestParam(required = false) Integer year,
+			@RequestParam(required = false) String search) {
+		if (!"overall".equalsIgnoreCase(period)) period = "month";
+		int reportYear = year == null ? LocalDate.now().getYear() : year;
+		int reportMonth = month == null ? LocalDate.now().getMonthValue() : month;
+		if (reportMonth < 1 || reportMonth > 12) { reportMonth = LocalDate.now().getMonthValue(); }
+		LocalDate periodStart = "month".equals(period) ? YearMonth.of(reportYear, reportMonth).atDay(1) : null;
+		LocalDate periodEnd = "month".equals(period) ? YearMonth.of(reportYear, reportMonth).atEndOfMonth() : null;
 		
 		// 1. Fetch Login User (Staff) Details
 		String username = auth.getName();
@@ -83,8 +94,12 @@ public class StaffController {
 				sMap.put("name", student.getName());
 				
 				// Attendance Checks from AttendanceRepo
-				Long totalHours = arepo.countByStudentId(student.getId());
-				Long presentHours = arepo.countByStudentIdAndStatus(student.getId(), true);
+				List<com.college.attendance.entity.AttendanceEntity> logs = "month".equals(period)
+						? arepo.getDayWiseReport(student.getId(), periodStart, periodEnd)
+						: arepo.findAll().stream().filter(a -> a.getStudent().getId() == student.getId()).toList();
+				long totalHours = logs.size();
+				long presentHours = logs.stream().filter(com.college.attendance.entity.AttendanceEntity::getStatus).count();
+				sMap.put("totalHours", totalHours);
 				sMap.put("present", presentHours);
 				// Calculate Percentage
 				int percentage = 0; // Default if no hours logged yet
@@ -92,7 +107,7 @@ public class StaffController {
 					percentage = (int) Math.round((double) presentHours / totalHours * 100);
 				}
 				sMap.put("percentage", percentage);
-				studentListWithPercentage.add(sMap);
+				if (search == null || search.isBlank() || student.getName().toLowerCase().contains(search.trim().toLowerCase()) || student.getRollNo().toLowerCase().contains(search.trim().toLowerCase())) studentListWithPercentage.add(sMap);
 				
 				// 3. Today Live Attendance Status (Check if any hour logged for today)
 				// Checking first hour status as daily summary baseline indicator or iterate over hours
@@ -145,6 +160,13 @@ public class StaffController {
 		model.addAttribute("absentToday", todayAbsentCount);
 		model.addAttribute("periods", periodsList);
 		model.addAttribute("students", studentListWithPercentage);
+		model.addAttribute("period", period);
+		model.addAttribute("selectedMonth", reportMonth);
+		model.addAttribute("months", java.util.stream.IntStream.rangeClosed(1, 12)
+				.mapToObj(m -> Map.of("value", m, "name", Month.of(m).name()))
+				.toList());
+		model.addAttribute("selectedYear", reportYear);
+		model.addAttribute("search", search == null ? "" : search);
 		
 		return "staff/dashboard";
 	}

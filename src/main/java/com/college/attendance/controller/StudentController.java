@@ -6,9 +6,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -24,55 +22,54 @@ import com.college.attendance.repository.StudentRepo;
 import com.college.attendance.service.AttendanceService;
 import com.college.attendance.service.StudentService;
 
-import jakarta.servlet.http.HttpSession;
-
 @Controller
 @RequestMapping("/student")
 public class StudentController {
 	
-	@Autowired
-	StudentRepo srepo;
+	final
+    StudentRepo srepo;
 	
-	@Autowired
-	StudentService ss;
+	final
+    StudentService ss;
 	
-	@Autowired
-	AttendanceRepo arepo;
+	final
+    AttendanceRepo arepo;
 	
-	@Autowired
-	private AttendanceService as;
-	
+	private final AttendanceService as;
 
-	@GetMapping("/dashboard")
-	public String dashboard(@RequestParam(name="id",required=false) Long id,Authentication auth,Model model) {
-		
+    public StudentController(StudentRepo srepo, StudentService ss, AttendanceRepo arepo, AttendanceService as) {
+        this.srepo = srepo;
+        this.ss = ss;
+        this.arepo = arepo;
+        this.as = as;
+    }
+
+
+    @GetMapping("/dashboard")
+	public String dashboard(Authentication auth,Model model) {
+
 		Long studentId=null;
 		StudentEntity student=null;
-		if(id!=null) {
-			studentId=id;
-			try {
-				student= ss.getById(studentId);
-			}
-			catch(NoSuchElementException no) {
-				model.addAttribute("error", "Student Not Found");			
-			}
-		}
-		else {
-			String rollno=auth.getName();
-			student= srepo.findByRollNo(rollno);
-			studentId=student.getId();
-		}
-		
-		if(student==null) {
-			return "redirect:/student-login";
-		}
-		
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getName())) {
+            return "redirect:/student-login";
+        }
+        String rollno=auth.getName();
+        student= srepo.findByRollNo(rollno);
+        if (student == null) {
+            return "redirect:/student-login?error=student-not-found";
+        }
+        studentId=student.getId();
+
+
+		//Current day attendance
 		List<AttendanceEntity> attedance= arepo.findByStudentIdAndDate(studentId, LocalDate.now());
 		Map<Integer,Boolean> map=new HashMap<>();
 		for(AttendanceEntity a : attedance) {
 			map.put(a.getHour(), a.getStatus());
 		}
-		Long totalhours= arepo.countByStudentId(studentId);
+
+        // OverAll attendance performance as graph
+        Long totalhours= arepo.countByStudentId(studentId);
 		Long presentHours= arepo.countByStudentIdAndStatus(studentId, true);
 		double percentage=0;
 		if(totalhours >0) {
@@ -91,10 +88,12 @@ public class StudentController {
 			status=" Attendance Shortage";
 			progress="danger";
 		}
-		
+
+
+		//For monthly report
 		List<Object[]> report= as.getMonthlyReport(studentId);
 		
-		String monthsName[]= {"JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"};
+		String[] monthsName= {"JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"};
 		
 		model.addAttribute("student", student);
 		model.addAttribute("monthsName", monthsName);
@@ -112,24 +111,14 @@ public class StudentController {
 	
 	
 	@GetMapping("/day-wise-report")
-	public String dayWiseReport(@RequestParam(name="id",required=false) Long id,@RequestParam Integer month, HttpSession session,Model model) {
+	public String dayWiseReport(@RequestParam Integer month, Authentication auth, Model model) {
 		
-		//Get student id form session context
-		Long studentId=null;
-		
-		try {
-		    studentId= (Long) session.getAttribute("studentId");
+		if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getName())) {
+			return "redirect:/student-login";
 		}
-		catch(IllegalStateException  e) {}
-		
-		if(studentId==null || studentId==0) {
-			if(id==null || id==0) {
-				return "redirect:/student-login";
-			}
-			else {
-			studentId=id;
-			}
-		}
+		StudentEntity student = srepo.findByRollNo(auth.getName());
+		if (student == null) return "redirect:/student-login?error=student-not-found";
+		Long studentId = student.getId();
 		
 		//make selected month start date(1) and end date
 		YearMonth yearMonth = YearMonth.of(LocalDate.now().getYear(),month);
@@ -155,13 +144,6 @@ public class StudentController {
 			matrixMap.get(date).addHourStatus(attendance.getHour(), attendance.getStatus());
 		}
 		
-		StudentEntity student= null;
-		try {
-			student=ss.getById(studentId);
-		}
-		catch(NoSuchElementException no) {
-			model.addAttribute("error","Student Not Found");
-		}
 		model.addAttribute("studentName", student.getName());
 		model.addAttribute("className",student.getCourseClassEnity().getCourse().toUpperCase()+" "+
 		student.getCourseClassEnity().getYear()+"YEAR");

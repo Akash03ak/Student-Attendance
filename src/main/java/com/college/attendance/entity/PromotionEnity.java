@@ -13,7 +13,7 @@ public class PromotionEnity {
 	 @GeneratedValue(strategy=GenerationType.IDENTITY)
 	 private Long id;
 	 
-	 private LocalDate year;
+	 private LocalDate year;//next promotion date
 	
 	public Long getId() {
 		return id;

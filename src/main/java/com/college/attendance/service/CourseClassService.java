@@ -16,6 +16,8 @@ public class CourseClassService {
 
 	@Autowired
 	private CourseClassRepo ccRepo;
+	@Autowired
+	private AuditLogService auditLog;
 	
 	
 	///
@@ -46,12 +48,17 @@ public class CourseClassService {
 				throw new IllegalArgumentException("Class Already exists");
 			}
 			
+			if(c.getId()!=0) {	//If id is non zero , map students to that class.
 			CourseClassEnity cls=ccRepo.findById(c.getId()).get();
 			c.setStudents(cls.getStudents());
-			return ccRepo.save(c);
+			}
+			boolean creating = c.getId() == 0;
+			CourseClassEnity saved = ccRepo.save(c);
+			auditLog.record(creating ? "CREATE" : "UPDATE", "CourseClass", saved.getId(), saved.getCourse());
+			return saved;
 		}
 		else {
-			throw new RuntimeException("Authentication failed!");
+			throw new RuntimeException("UnAuthorized access!");
 		}
 	}
 	
@@ -77,7 +84,9 @@ public class CourseClassService {
 			if(!ccRepo.existsById(id)) {
 				throw new RuntimeException("Class not found");
 			}
-			ccRepo.deleteById(id);
+			CourseClassEnity cls = ccRepo.findById(id).orElseThrow();
+			ccRepo.delete(cls);
+			auditLog.record("DELETE", "CourseClass", id, cls.getCourse());
 		}
 		else {
 			throw new RuntimeException("Authentication failed!");

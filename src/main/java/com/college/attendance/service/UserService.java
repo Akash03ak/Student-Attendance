@@ -17,6 +17,8 @@ public class UserService {
 	
 	@Autowired
 	private PasswordEncoder pe;
+	@Autowired
+	private AuditLogService auditLog;
 	
 	
 	//Save user
@@ -36,6 +38,7 @@ public class UserService {
 			else if(ue.getId()==null){
 				ue.setPassword(pe.encode(ue.getPassword()));
 				urepo.save(ue);	
+				auditLog.record("CREATE", "User", ue.getId(), "username=" + ue.getUsername());
 				return "User saved successfully!";
 			}
 			
@@ -45,6 +48,7 @@ public class UserService {
 				throw new IllegalArgumentException("User already exists.");
 			}
 			urepo.save(ue);
+			auditLog.record("UPDATE", "User", ue.getId(), "username=" + ue.getUsername());
 			
 			return "User edited successfully!";
 		}
@@ -63,7 +67,9 @@ public class UserService {
 		
 		if(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {	
 
-			urepo.deleteById(id);
+			UserEntity user = urepo.findById(id).orElseThrow();
+			urepo.delete(user);
+			auditLog.record("DELETE", "User", id, "username=" + user.getUsername());
 			return "User delete successfully!";
 		}
 		else {

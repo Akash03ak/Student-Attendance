@@ -2,26 +2,28 @@ package com.college.attendance.exception;
 
 import java.util.NoSuchElementException;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mail.MailSendException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+@Slf4j
 @ControllerAdvice
 public class GlobalExceptionHandler {
-	
-	private static final Logger log= LoggerFactory.getLogger(GlobalExceptionHandler.class);
-	
-	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
 	public String handleInvalidParameter(MethodArgumentTypeMismatchException ex,Model model) {
-		//model.addAttribute("message","Invalid URL parameter");
-		return "hack";
+		model.addAttribute("message", "Invalid request parameter");
+		return "error";
 	}
 	
 	@ExceptionHandler(MissingServletRequestParameterException.class)
@@ -45,21 +47,28 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(MailSendException.class)
 	public String mailConnection(MailSendException ex,Model model) {
 		model.addAttribute("message", "something went wrong, Internal error");
-		log.info("Mail connection: {}",ex.getMessage());
+		log.info("Mail connection: {} \n\n",ex.getMessage());
 		return "error";
 	}
 	
 	@ExceptionHandler(DataAccessException.class)
 	public String dbconnection(DataAccessException ex,Model model) {
 		model.addAttribute("message","Database is currently unavailable");
-		log.info("Database error: {}", ex);
+		log.error("Database error: {} \n\n", ex.getMessage());
 		return "error";
+	}
+
+	/** Browsers and developer tools probe optional well-known endpoints; missing files are ordinary 404s. */
+	@ExceptionHandler(NoResourceFoundException.class)
+	@ResponseBody
+	public ResponseEntity<Void> resourceNotFound(NoResourceFoundException ex) {
+		return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
 	}
 	
 	@ExceptionHandler(Exception.class)
 	public String handleAll(Exception ex,Model model) {
 		model.addAttribute("message","Something went wrong");
-		log.warn("Info: {}", ex.getMessage());
+		log.error("Unhandled request error", ex);
 		return "error";
 	}
 }

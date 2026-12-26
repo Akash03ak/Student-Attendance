@@ -2,9 +2,9 @@ package com.college.attendance.controller;
 
 
 
-import org.slf4j.LoggerFactory;
-import org.slf4j.Logger;
-import org.springframework.beans.factory.annotation.Autowired;
+import java.time.LocalDateTime;
+
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
@@ -18,27 +18,36 @@ import com.college.attendance.entity.UserEntity;
 import com.college.attendance.repository.StudentRepo;
 import com.college.attendance.repository.UserRepo;
 import com.college.attendance.service.EmailService;
+import com.college.attendance.service.AuditLogService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
+@Slf4j
 @Controller
 public class AuthController {
 
-	@Autowired
-	UserRepo urepo;
+    final
+    UserRepo urepo;
 	
-	@Autowired
-	PasswordEncoder passwordEncoder;
+	final
+    PasswordEncoder passwordEncoder;
 	
-	@Autowired
-	StudentRepo srepo;
+	final
+    StudentRepo srepo;
 	
-	@Autowired
-	private EmailService es;
-	
-	private static final Logger logger= LoggerFactory.getLogger(AuthController.class);
-	///---------------------------------------------------Users login block----------------------------------------
+	private final EmailService es;
+	private final AuditLogService auditLog;
+
+    public AuthController(UserRepo urepo, PasswordEncoder passwordEncoder, StudentRepo srepo, EmailService es, AuditLogService auditLog) {
+        this.urepo = urepo;
+        this.passwordEncoder = passwordEncoder;
+        this.srepo = srepo;
+        this.es = es;
+        this.auditLog = auditLog;
+    }
+
+    ///---------------------------------------------------Users login block----------------------------------------
 	///
 	/// Admin and Staff login page
 	///
@@ -78,16 +87,44 @@ public class AuthController {
     ///Redirect dashboard
     ///
     @GetMapping("/redirect-dashboard")
-    public String dashboard(Authentication auth) {
+    public String dashboard(HttpServletRequest request,Authentication auth) {
+        if (auth == null || !auth.isAuthenticated()) {
+            return "redirect:/login?error=session";
+        }
+
+        System.out.println("comes dashboard");
         
-        if(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {
+        if(auth.getAuthorities().stream().anyMatch(a -> {
+            String authority = a.getAuthority();
+            assert authority != null;
+            return authority.equals("ROLE_ADMIN");
+        })) {
+			log.info("AUDIT time={} actor={} ip={} action=LOGIN_SUCCESS entity=Authentication entityId=admin details=role=ADMIN", LocalDateTime.now(), auth.getName(), request.getRemoteAddr());
+        	log.info("LOGIN_SUCCESS | USER: {} | ROLE: {} | IP: {}| TIME: {} \n",auth.getName(),auth.getAuthorities(),
+        			request.getRemoteAddr(), LocalDateTime.now());
         	return "redirect:/admin/dashboard";
         }
-        else if(auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_STAFF"))) {
+        else if(auth.getAuthorities().stream().anyMatch(a -> {
+            String authority = a.getAuthority();
+            assert authority != null;
+            return authority.equals("ROLE_STAFF");
+        })) {
+			log.info("AUDIT time={} actor={} ip={} action=LOGIN_SUCCESS entity=Authentication entityId=staff details=role=STAFF", LocalDateTime.now(), auth.getName(), request.getRemoteAddr());
+        	log.info("\nLOGIN_SUCCESS | USER: {} | ROLE: {} | IP: {}| TIME: {} \n",auth.getName(),auth.getAuthorities(),
+        			request.getRemoteAddr(), LocalDateTime.now());
         	return "redirect:/staff/dashboard";
         }
-        else{
+        else if(auth.getAuthorities().stream().anyMatch(a -> {
+            String authority = a.getAuthority();
+            assert authority != null;
+            return authority.equals("ROLE_STUDENT");
+        })){
+        	log.info("\nLOGIN_SUCCESS | USER: {} | ROLE: {} | IP: {}| TIME: {} \n",auth.getName(),auth.getAuthorities(),
+        			request.getRemoteAddr(), LocalDateTime.now());
             return "redirect:/student/dashboard";
+        }
+        else{
+            return "error";
         }
 
     }
@@ -136,7 +173,7 @@ public class AuthController {
             }
             catch (Exception ex) {
                 model.addAttribute("error", "Registered mail is wrong (or) Mail engine failed to deliver.");
-                logger.info("Email sending error: {}", ex.getMessage());
+                log.error("\nEmail sending error: {} \n", ex.getMessage());
                 return "auth/forgot-password";
             }
         	
@@ -168,7 +205,7 @@ public class AuthController {
             }
             catch (Exception ex) {
                 model.addAttribute("error", "Registered mail is wrong (or) Mail engine failed to deliver.");
-                logger.info("Email sending error: {}", ex.getMessage());
+                log.info("\nEmail sending error: {} \n", ex.getMessage());
                 return "auth/forgot-password";
             }
         	
@@ -250,6 +287,7 @@ public class AuthController {
             // Encrypt raw textual configurations fields data array with BCrypt dynamic layers
             user.setPassword(passwordEncoder.encode(newPassword));
             urepo.save(user);
+            auditLog.record("UPDATE", "UserPassword", user.getId(), "Password reset via verified recovery");
             
             // Wipe active operational state boundaries metrics completely clear from dynamic tracking session context loops
             session.invalidate();
@@ -263,6 +301,7 @@ public class AuthController {
             // Encrypt raw textual configurations fields data array with BCrypt dynamic layers
             student.setPassword(passwordEncoder.encode(newPassword));
             srepo.save(student);
+            auditLog.record("UPDATE", "StudentPassword", student.getId(), "Password reset via verified recovery");
             
             // Wipe active operational state boundaries metrics completely clear from dynamic tracking session context loops
             session.invalidate();

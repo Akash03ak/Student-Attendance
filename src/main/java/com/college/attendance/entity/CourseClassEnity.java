@@ -4,6 +4,7 @@ package com.college.attendance.entity;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -23,6 +24,11 @@ public class CourseClassEnity {
 		MORNING,EVENING
 	}
 
+	public enum CourseType{
+		UG,PG
+	}
+	
+	
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private long id;
@@ -32,6 +38,10 @@ public class CourseClassEnity {
 	
 	@Enumerated(EnumType.STRING)
 	private Shift shift; //MORNING / EVENING
+	
+	@Enumerated(EnumType.STRING)
+	@Column(nullable=false)
+	private CourseType courseType;
 	
 	@ManyToOne
 	@JoinColumn(name = "departmentId")
@@ -92,6 +102,14 @@ public class CourseClassEnity {
 
 	public void setStudents(List<StudentEntity> students) {
 		this.students = students;
+	}
+
+	public CourseType getCourseType() {
+		return courseType;
+	}
+
+	public void setCourseType(CourseType courseType) {
+		this.courseType = courseType;
 	}
 	
 	
