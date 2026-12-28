@@ -78,6 +78,7 @@ public class SecurityConfig {
                 .requestMatchers("/departments/**").hasAnyAuthority("ROLE_STAFF", "ROLE_ADMIN")
                 .requestMatchers("/classes/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_STAFF")
                 .requestMatchers("/student/**").hasAuthority("ROLE_STUDENT")
+                .requestMatchers("/attendance/**").hasAnyAuthority("ROLE_ADMIN","ROLE_STAFF")
                 .anyRequest().permitAll())
             .logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout")
                     .invalidateHttpSession(true).deleteCookies("JSESSIONID"))
